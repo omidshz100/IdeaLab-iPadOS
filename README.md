@@ -16,3 +16,7 @@ Open `IdeaLab.xcodeproj` directly in Xcode 15 or newer. Select an iPad simulator
 Initial MVP: capture observations, organize problems, link ideas, record criterion assessments with evidence, record interviews/experiments, review article-inspired prompts. PencilKit, audio capture, PDF export, cloud sync and AI coaching are future features, not part of this initial implementation.
 
 The assessment framework and weights, if introduced, are product design decisions, not a formula endorsed by Paul Graham. Never treat a numerical score as proof of demand.
+
+
+## Sample data
+Use the **Load sample data / افزودن داده نمونه** button in the sidebar. It imports 20 fictional linked entries (3 observations, 3 problems, 3 ideas, 3 interviews, 3 experiments, 2 future notes, 3 journal notes) and 12 assessments for three scenarios. The import uses stable IDs, does not overwrite existing records, and does not run automatically. Reimport restores missing sample entries, not edited entries or deleted assessments for existing ideas. Samples use the current interface language at import time. All data and simulated evidence are fictional; no real market validation is claimed. No schema migration is required.

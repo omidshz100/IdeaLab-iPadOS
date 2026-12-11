@@ -14,6 +14,8 @@ enum WorkspaceSection: String, CaseIterable, Identifiable {
 
 struct WorkspaceView: View {
     @AppStorage("persianUI") private var fa = true
+    @Environment(\.modelContext) private var modelContext
+    @State private var demoMessage: String?
     @Query(sort: \LabEntry.updatedAt, order: .reverse) private var entries: [LabEntry]
     @State private var section: WorkspaceSection? = .overview
 
@@ -27,6 +29,13 @@ struct WorkspaceView: View {
                 }
                 Section {
                     Toggle("فارسی", isOn: $fa)
+                    Button {
+                        importDemoData()
+                    } label: {
+                        Label(fa ? "افزودن داده نمونه" : "Load sample data", systemImage: "square.and.arrow.down")
+                    }
+                    Text(fa ? "داده‌های آموزشی ساختگی؛ اطلاعات موجود جایگزین نمی‌شوند." : "Fictional practice data; existing records are not replaced.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .listStyle(.sidebar)
@@ -46,6 +55,22 @@ struct WorkspaceView: View {
         }
         .environment(\.layoutDirection, fa ? .rightToLeft : .leftToRight)
         .tint(.indigo)
+        .alert(fa ? "داده نمونه" : "Sample data", isPresented: Binding(get: { demoMessage != nil }, set: { if !$0 { demoMessage = nil } })) {
+            Button(fa ? "باشه" : "OK") { demoMessage = nil }
+        } message: { Text(demoMessage ?? "") }
+    }
+
+    private func importDemoData() {
+        do {
+            let result = try DemoData.insert(into: modelContext, persian: fa)
+            if result.entries == 0 {
+                demoMessage = fa ? "تمام نمونه‌ها از قبل وجود دارند." : "All samples already exist."
+            } else {
+                demoMessage = fa ? "\(result.entries) پرونده و \(result.assessments) ارزیابی نمونه اضافه شد." : "Added \(result.entries) sample entries and \(result.assessments) assessments."
+            }
+        } catch {
+            demoMessage = error.localizedDescription
+        }
     }
 
     private var dashboard: some View {
