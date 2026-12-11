@@ -20,3 +20,7 @@ The assessment framework and weights, if introduced, are product design decision
 
 ## Sample data
 Use the **Load sample data / افزودن داده نمونه** button in the sidebar. It imports 20 fictional linked entries (3 observations, 3 problems, 3 ideas, 3 interviews, 3 experiments, 2 future notes, 3 journal notes) and 12 assessments for three scenarios. The import uses stable IDs, does not overwrite existing records, and does not run automatically. Reimport restores missing sample entries, not edited entries or deleted assessments for existing ideas. Samples use the current interface language at import time. All data and simulated evidence are fictional; no real market validation is claimed. No schema migration is required.
+
+
+## In-app help
+Every workspace section, entry editor/detail, and idea evaluation screen includes a collapsible bilingual usage guide with its purpose, concrete steps, a fictional example and a caution. The Discovery guide also collects all ten help topics. Guides work offline; only opening the original essay link needs internet. No data migration is needed.

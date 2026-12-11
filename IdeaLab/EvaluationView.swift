@@ -22,6 +22,7 @@ struct EvaluationView: View {
 
     var body: some View {
         List {
+            Section { SectionHelp(topic: .evaluation, fa: fa) }
             Section {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(fa ? "وزن معیارهای دارای شاهد" : "Weight of supported criteria").font(.headline)
@@ -81,6 +82,7 @@ struct AssessmentEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { SectionHelp(topic: .evaluation, fa: fa) }
                 Text(fa ? principle.fa : principle.en).font(.headline)
                 Picker(fa ? "وضعیت" : "Status", selection: $status) {
                     ForEach(EvidenceStatus.allCases) { s in Text(s.name(fa)).tag(s) }

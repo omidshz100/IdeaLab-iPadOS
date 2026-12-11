@@ -18,6 +18,10 @@ struct EntryList: View {
     var body: some View {
         NavigationStack {
             List {
+                Section { SectionHelp(topic: HelpTopic(kind: kind), fa: fa) }
+                if filtered.isEmpty {
+                    ContentUnavailableView(fa ? "هنوز موردی ثبت نشده" : "No matching entries", systemImage: kind.icon)
+                }
                 ForEach(filtered) { entry in
                     NavigationLink {
                         EntryDetail(entry: entry, fa: fa)
@@ -31,11 +35,6 @@ struct EntryList: View {
                         }.padding(.vertical, 5)
                     }
                     .swipeActions { Button(role: .destructive) { pendingDelete = entry } label: { Label(fa ? "حذف" : "Delete", systemImage: "trash") } }
-                }
-            }
-            .overlay {
-                if filtered.isEmpty {
-                    ContentUnavailableView(fa ? "هنوز موردی ثبت نشده" : "No matching entries", systemImage: kind.icon)
                 }
             }
             .navigationTitle(kind.name(fa))
@@ -68,6 +67,7 @@ struct EntryDetail: View {
     @State private var edit = false
     var body: some View {
         List {
+            Section { SectionHelp(topic: HelpTopic(kind: entry.kind), fa: fa) }
             Section {
                 Text(entry.title).font(.title.bold())
                 if !entry.notes.isEmpty { Text(entry.notes).textSelection(.enabled) }
@@ -125,6 +125,7 @@ struct EntryEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section { SectionHelp(topic: HelpTopic(kind: kind), fa: fa) }
                 Section {
                     TextField(fa ? "عنوان" : "Title", text: $title)
                     TextEditor(text: $notes).frame(minHeight: 140)
