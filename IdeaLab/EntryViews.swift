@@ -56,7 +56,7 @@ struct EntryList: View {
         for child in entries where child.parentID == entry.id { child.parentID = nil }
         for item in assessments where item.ideaID == entry.id { context.delete(item) }
         context.delete(entry)
-        do { try context.save() } catch { context.rollback(); self.error = error.localizedDescription }
+        do { try context.save(); MediaStore.deleteEntry(entry.id) } catch { context.rollback(); self.error = error.localizedDescription }
     }
 }
 
@@ -72,6 +72,7 @@ struct EntryDetail: View {
                 Text(entry.title).font(.title.bold())
                 if !entry.notes.isEmpty { Text(entry.notes).textSelection(.enabled) }
             }
+            MediaDetailSection(entryID: entry.id, fa: fa)
             if !entry.context.isEmpty { Section(fa ? "زمینه / افراد درگیر" : "Context / people") { Text(entry.context).textSelection(.enabled) } }
             if !entry.evidence.isEmpty { Section(fa ? "شواهد" : "Evidence") { Text(entry.evidence).textSelection(.enabled) } }
             if !entry.outcome.isEmpty { Section(fa ? "نتیجه / اقدام بعدی" : "Outcome / next action") { Text(entry.outcome).textSelection(.enabled) } }
@@ -103,6 +104,7 @@ struct EntryEditor: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var context
     @Query(sort: \LabEntry.updatedAt, order: .reverse) private var entries: [LabEntry]
+    @StateObject private var media: MediaDraft
     @State private var title: String
     @State private var notes: String
     @State private var people: String
@@ -115,6 +117,7 @@ struct EntryEditor: View {
         self.kind = kind
         self.fa = fa
         self.entry = entry
+        _media = StateObject(wrappedValue: MediaDraft(entryID: entry?.id))
         _title = State(initialValue: entry?.title ?? "")
         _notes = State(initialValue: entry?.notes ?? "")
         _people = State(initialValue: entry?.context ?? "")
@@ -132,6 +135,7 @@ struct EntryEditor: View {
                 } header: {
                     Text(kind == .observation ? (fa ? "مشاهده خام، بدون راه‌حل یا قضاوت" : "Raw observation, without solution or judgment") : (fa ? "شرح" : "Description"))
                 }
+                MediaEditorSection(draft: media, fa: fa)
                 Section(fa ? "زمینه و افراد درگیر" : "Context and people") {
                     TextEditor(text: $people).frame(minHeight: 72)
                 }
@@ -154,12 +158,13 @@ struct EntryEditor: View {
                     }
                 }
             }
+            .interactiveDismissDisabled(true)
             .navigationTitle(entry == nil ? (fa ? "ثبت جدید" : "New entry") : (fa ? "ویرایش" : "Edit"))
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(fa ? "انصراف" : "Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) { Button(fa ? "انصراف" : "Cancel") { media.cancel(fa: fa); dismiss() }.disabled(media.busy || media.recordingSince != nil) }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(fa ? "ذخیره" : "Save", action: save)
-                        .disabled(title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(media.locked || (title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && notes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && media.attachments.isEmpty))
                 }
             }
             .alert(fa ? "خطای ذخیره" : "Save error", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
@@ -168,15 +173,32 @@ struct EntryEditor: View {
         }
     }
     private func save() {
-        let item = entry ?? LabEntry(kind: kind, title: title)
+        guard !media.locked else { return }
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let firstLine = notes.split(whereSeparator: \.isNewline).first.map { String($0.prefix(80)) } ?? ""
+        let fallback = firstLine.isEmpty ? (fa ? "ثبت صوتی یا تصویری" : "Media entry") : firstLine
+        let finalTitle = trimmed.isEmpty ? fallback : trimmed
+        let item = entry ?? LabEntry(kind: kind, title: finalTitle)
+        let copied: [URL]
+        do { copied = try media.prepareSave(entryID: item.id) }
+        catch { self.error = error.localizedDescription; return }
         if entry == nil { context.insert(item) }
-        item.title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        item.title = finalTitle
         item.notes = notes
         item.context = people
         item.evidence = evidence
         item.outcome = outcome
         item.parentID = parentID
         item.updatedAt = .now
-        do { try context.save(); dismiss() } catch { context.rollback(); self.error = error.localizedDescription }
+        do {
+            try context.save()
+            media.finishSave()
+            NotificationCenter.default.post(name: .entryMediaChanged, object: item.id)
+            dismiss()
+        } catch {
+            context.rollback()
+            for url in copied { try? FileManager.default.removeItem(at: url) }
+            self.error = error.localizedDescription
+        }
     }
 }

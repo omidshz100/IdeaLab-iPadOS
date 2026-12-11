@@ -10,6 +10,7 @@
 0000000000000000000000CA /* WorkspaceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000066 /* WorkspaceView.swift */; };
 0000000000000000000000CB /* EntryViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000067 /* EntryViews.swift */; };
 0000000000000000000000CC /* EvaluationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000068 /* EvaluationView.swift */; };
+ 0000000000000000000000CD /* MediaViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 000000000000000000000069 /* MediaViews.swift */; };
  /* End PBXBuildFile section */
  /* Begin PBXFileReference section */
  000000000000000000000064 /* IdeaLabApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdeaLabApp.swift; sourceTree = "<group>"; };
@@ -18,19 +19,20 @@
 000000000000000000000067 /* EntryViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EntryViews.swift; sourceTree = "<group>"; };
 000000000000000000000068 /* EvaluationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EvaluationView.swift; sourceTree = "<group>"; };
  000000000000000000000009 /* IdeaLab.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = IdeaLab.app; sourceTree = BUILT_PRODUCTS_DIR; };
+ 000000000000000000000069 /* MediaViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaViews.swift; sourceTree = "<group>"; };
  /* End PBXFileReference section */
  000000000000000000000002 = {isa = PBXGroup; children = (000000000000000000000003, 000000000000000000000004,); sourceTree = "<group>"; };
  000000000000000000000003 /* IdeaLab */ = {isa = PBXGroup; children = (000000000000000000000064 /* IdeaLabApp.swift */,
 000000000000000000000065 /* Models.swift */,
 000000000000000000000066 /* WorkspaceView.swift */,
 000000000000000000000067 /* EntryViews.swift */,
-000000000000000000000068 /* EvaluationView.swift */,); path = IdeaLab; sourceTree = "<group>"; };
+000000000000000000000068 /* EvaluationView.swift */, 000000000000000000000069 /* MediaViews.swift */,); path = IdeaLab; sourceTree = "<group>"; };
  000000000000000000000004 /* Products */ = {isa = PBXGroup; children = (000000000000000000000009,); name = Products; sourceTree = "<group>"; };
  000000000000000000000005 /* Sources */ = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (0000000000000000000000C8 /* IdeaLabApp.swift in Sources */,
 0000000000000000000000C9 /* Models.swift in Sources */,
 0000000000000000000000CA /* WorkspaceView.swift in Sources */,
 0000000000000000000000CB /* EntryViews.swift in Sources */,
-0000000000000000000000CC /* EvaluationView.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
+0000000000000000000000CC /* EvaluationView.swift in Sources */, 0000000000000000000000CD /* MediaViews.swift in Sources */,); runOnlyForDeploymentPostprocessing = 0; };
  000000000000000000000006 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
  000000000000000000000007 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
  000000000000000000000008 /* IdeaLab */ = {
@@ -84,6 +86,8 @@
  CODE_SIGN_STYLE = Automatic;
  CURRENT_PROJECT_VERSION = 1;
  GENERATE_INFOPLIST_FILE = YES;
+ INFOPLIST_KEY_NSCameraUsageDescription = "Capture photos and videos for your Idea Lab entries.";
+ INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record voice notes and video audio for your Idea Lab entries.";
  INFOPLIST_KEY_CFBundleDisplayName = "Idea Lab";
  INFOPLIST_KEY_UILaunchScreen_Generation = YES;
  INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -100,6 +104,8 @@
  CODE_SIGN_STYLE = Automatic;
  CURRENT_PROJECT_VERSION = 1;
  GENERATE_INFOPLIST_FILE = YES;
+ INFOPLIST_KEY_NSCameraUsageDescription = "Capture photos and videos for your Idea Lab entries.";
+ INFOPLIST_KEY_NSMicrophoneUsageDescription = "Record voice notes and video audio for your Idea Lab entries.";
  INFOPLIST_KEY_CFBundleDisplayName = "Idea Lab";
  INFOPLIST_KEY_UILaunchScreen_Generation = YES;
  INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
