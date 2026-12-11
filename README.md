@@ -10,7 +10,7 @@ A native, offline-first iPad workspace for discovering real problems and validat
 - Local storage; no accounts or AI API required.
 
 ## Running
-Install Xcode 15 or newer and XcodeGen (brew install xcodegen). From the repository directory run `xcodegen generate`, open `IdeaLab.xcodeproj`, select an iPad simulator, and run. For a physical device select your own signing team. The project configuration and source are added in the subsequent implementation commit.
+Open `IdeaLab.xcodeproj` directly in Xcode 15 or newer. Select an iPad simulator and run. For a physical device select your own signing team. XcodeGen is optional; the native project is checked into the repository.
 
 ## Scope
 Initial MVP: capture observations, organize problems, link ideas, record criterion assessments with evidence, record interviews/experiments, review article-inspired prompts. PencilKit, audio capture, PDF export, cloud sync and AI coaching are future features, not part of this initial implementation.
