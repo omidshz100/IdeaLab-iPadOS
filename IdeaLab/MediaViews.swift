@@ -8,6 +8,47 @@ import UIKit
 import QuickLook
 import Combine
 
+
+// Serialize potentially blocking audio-session changes away from the UI thread.
+// Uses the iPadOS 17-compatible session API on a dedicated queue.
+private enum AudioSessionWorker {
+    private static let queue = DispatchQueue(label: "IdeaLab.audio-session", qos: .userInitiated)
+    // Accessed only on queue.
+    private static var owner: UUID?
+
+    static func activate(for token: UUID, recording: Bool) async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            queue.async {
+                let session = AVAudioSession.sharedInstance()
+                do {
+                    if recording {
+                        try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+                    } else {
+                        try session.setCategory(.playback)
+                    }
+                    try session.setActive(true)
+                    owner = token
+                    continuation.resume(returning: ())
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+    }
+
+    static func deactivate(for token: UUID) {
+        queue.async {
+            guard owner == token else { return }
+            defer { owner = nil }
+            do {
+                try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            } catch {
+                print("Audio session deactivation: \(error.localizedDescription)")
+            }
+        }
+    }
+}
+
 enum MediaKind: String {
     case audio, photo, video
     var icon: String {
@@ -127,6 +168,7 @@ final class MediaDraft: ObservableObject {
     @Published var error: String?
     private var original: [MediaAttachment] = []
     private var recorder: AVAudioRecorder?
+    private let audioSessionID = UUID()
     private let staging = FileManager.default.temporaryDirectory.appendingPathComponent("IdeaLabDraft-" + UUID().uuidString, isDirectory: true)
 
     init(entryID: UUID?) {
@@ -143,7 +185,7 @@ final class MediaDraft: ObservableObject {
 
     deinit {
         recorder?.stop()
-        if recorder != nil { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        AudioSessionWorker.deactivate(for: audioSessionID)
         try? FileManager.default.removeItem(at: staging)
     }
 
@@ -193,10 +235,9 @@ final class MediaDraft: ObservableObject {
         do {
             guard await AVAudioApplication.requestRecordPermission() else { throw MediaFailure.microphone }
             let url = try destination(.audio, ext: "m4a")
-            let session = AVAudioSession.sharedInstance()
             do {
-                try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
-                try session.setActive(true)
+                try await AudioSessionWorker.activate(for: audioSessionID, recording: true)
+                try Task.checkCancellation()
                 let settings: [String: Any] = [
                     AVFormatIDKey: Int(kAudioFormatMPEG4AAC),
                     AVSampleRateKey: 44_100,
@@ -208,7 +249,7 @@ final class MediaDraft: ObservableObject {
                 recorder = newRecorder
                 recordingSince = Date()
             } catch {
-                try? session.setActive(false, options: .notifyOthersOnDeactivation)
+                AudioSessionWorker.deactivate(for: audioSessionID)
                 try? FileManager.default.removeItem(at: url)
                 throw error
             }
@@ -221,7 +262,7 @@ final class MediaDraft: ObservableObject {
         recorder.stop()
         self.recorder = nil
         recordingSince = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        AudioSessionWorker.deactivate(for: audioSessionID)
         do {
             // Validate that a playable recording exists, including after interruption.
             let check = try AVAudioPlayer(contentsOf: url)
@@ -549,6 +590,7 @@ struct VoicePreview: View {
     @State private var duration = 0.0
     @State private var playing = false
     @State private var scrubbing = false
+    @State private var audioSessionID = UUID()
     @State private var error: String?
     private let clock = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
     var body: some View {
@@ -576,15 +618,20 @@ struct VoicePreview: View {
                 Label(playing ? (fa ? "مکث" : "Pause") : (fa ? "پخش" : "Play"), systemImage: playing ? "pause.fill" : "play.fill")
             }.buttonStyle(.borderedProminent).disabled(player == nil)
         }.padding(30)
-        .onAppear {
+        .task {
+            let token = audioSessionID
             do {
-                try AVAudioSession.sharedInstance().setCategory(.playback)
-                try AVAudioSession.sharedInstance().setActive(true)
+                try Task.checkCancellation()
+                try await AudioSessionWorker.activate(for: token, recording: false)
+                try Task.checkCancellation()
                 let audio = try AVAudioPlayer(contentsOf: url)
                 audio.prepareToPlay()
                 duration = audio.duration
                 player = audio
-            } catch { self.error = error.localizedDescription }
+            } catch {
+                AudioSessionWorker.deactivate(for: token)
+                if !Task.isCancelled { self.error = error.localizedDescription }
+            }
         }
         .onReceive(clock) { _ in
             guard let player else { return }
@@ -594,7 +641,8 @@ struct VoicePreview: View {
         .onDisappear {
             player?.stop()
             player = nil
-            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            AudioSessionWorker.deactivate(for: audioSessionID)
+            audioSessionID = UUID()
         }
     }
     private func format(_ seconds: Double) -> String {
